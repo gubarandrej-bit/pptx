@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Система проверки рабочей документации инженерных систем (НТД РФ)</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body class="dark-theme">
+    <div id="login-modal" class="modal-overlay">
+        <div class="modal-card">
+            <div class="modal-header">
+                <i class="fa-solid fa-shield-halved logo-icon"></i>
+                <h2>Аудит РД Инженерных Систем</h2>
+                <p>Вход в систему аудита и проверки документации</p>
+            </div>
+            <form id="login-form">
+                <div class="form-group">
+                    <label for="username"><i class="fa-solid fa-user"></i> Логин</label>
+                    <input type="text" id="username" required placeholder="Введите логин">
+                </div>
+                <div class="form-group">
+                    <label for="password"><i class="fa-solid fa-lock"></i> Пароль</label>
+                    <input type="password" id="password" required placeholder="Введите пароль">
+                </div>
+                <div id="login-error" class="error-msg"></div>
+                <button type="submit" class="btn btn-primary btn-block"><i class="fa-solid fa-right-to-bracket"></i> Войти</button>
+            </form>
+        </div>
+    </div>
+
+    <div id="app-container" class="app-layout hidden">
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar">
+            <div class="brand">
+                <i class="fa-solid fa-microchip brand-icon"></i>
+                <div class="brand-text">
+                    <span class="brand-name">ИнжАудит НТД</span>
+                    <span class="brand-sub">Проверка РД / ПД РФ</span>
+                </div>
+            </div>
+
+            <nav class="nav-menu">
+                <button class="nav-item active" data-tab="tab-audit">
+                    <i class="fa-solid fa-file-waveform"></i> Проверка документации
+                </button>
+                <button class="nav-item" data-tab="tab-ntd">
+                    <i class="fa-solid fa-book-bookmark"></i> База НТД РФ
+                </button>
+                <button class="nav-item" data-tab="tab-history">
+                    <i class="fa-solid fa-clock-rotate-left"></i> История и Отчеты
+                </button>
+                <button class="nav-item admin-only hidden" data-tab="tab-users">
+                    <i class="fa-solid fa-users-gear"></i> Пользователи
+                </button>
+            </nav>
+
+            <div class="user-profile">
+                <div class="user-avatar"><i class="fa-solid fa-user-gear"></i></div>
+                <div class="user-info">
+                    <span id="current-username" class="user-name">User</span>
+                    <span id="current-role" class="user-role">Роль</span>
+                </div>
+                <button id="btn-logout" class="btn-icon" title="Выход"><i class="fa-solid fa-power-off"></i></button>
+            </div>
+        </aside>
+
+        <!-- Main Workspace -->
+        <main class="main-content">
+            <!-- TAB: Audit & Dialog -->
+            <section id="tab-audit" class="tab-content active">
+                <header class="content-header">
+                    <div>
+                        <h1>Анализ и проверка рабочей документации</h1>
+                        <p>Инженерные системы: Электроснабжение, СПЗ, СКС/ЛВС, Видеонаблюдение, СКУД, АСУТП</p>
+                    </div>
+                </header>
+
+                <div class="grid-audit">
+                    <!-- Config & File Upload Panel -->
+                    <div class="card panel-config">
+                        <div class="card-title"><i class="fa-solid fa-sliders"></i> Параметры проверки</div>
+
+                        <div class="form-group">
+                            <label><i class="fa-solid fa-server"></i> Режим работы системы</label>
+                            <select id="select-mode" class="select-input">
+                                <option value="local">Локальный (Локальная Нейросеть / Ollama)</option>
+                                <option value="cloud">Облачный (Облачный ИИ API)</option>
+                                <option value="hybrid" selected>Гибридный (Локальный + Облачный)</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label><i class="fa-solid fa-brain"></i> Модель ИИ</label>
+                            <select id="select-model" class="select-input">
+                                <option value="qwen2.5:7b-instruct-q4_K_M" selected>Qwen2.5 7B Instruct (Оптимизировано для CPU 8-ядер / 24ГБ RAM)</option>
+                                <option value="deepseek-r1:7b-q4">DeepSeek R1 7B (GGUF)</option>
+                                <option value="llama3.1:8b-instruct">Llama 3.1 8B Instruct</option>
+                                <option value="gpt-4o-mini">Cloud GPT-4o-mini</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label><i class="fa-solid fa-file-circle-plus"></i> Загрузка файлов (XLS, DOC, PDF, DWG)</label>
+                            <div class="file-dropzone" id="dropzone">
+                                <i class="fa-solid fa-cloud-arrow-up dropzone-icon"></i>
+                                <span>Перетащите файлы сюда или <label for="file-input" class="file-link">выберите на компьютере</label></span>
+                                <input type="file" id="file-input" multiple accept=".xls,.xlsx,.doc,.docx,.pdf,.dwg,.dxf" class="hidden">
+                            </div>
+                            <div id="file-list-preview" class="file-list"></div>
+                        </div>
+
+                        <button id="btn-start-audit" class="btn btn-accent btn-block btn-lg">
+                            <i class="fa-solid fa-play"></i> Запустить инженерную проверку
+                        </button>
+                    </div>
+
+                    <!-- Interactive Dialog Window & Live Progress Log -->
+                    <div class="card panel-chat">
+                        <div class="card-title">
+                            <span><i class="fa-solid fa-comments"></i> Интерактивное диалоговое окно проверки</span>
+                            <span class="badge badge-info" id="status-badge">Готов к работе</span>
+                        </div>
+
+                        <div id="chat-messages" class="chat-box">
+                            <div class="msg system-msg">
+                                <div class="msg-avatar"><i class="fa-solid fa-robot"></i></div>
+                                <div class="msg-body">
+                                    <strong>Система аудита РД:</strong> Загрузите проектно-сметную или рабочую документацию (кабельный журнал, спецификации, схемы DWG, расчеты РИП/АКБ) и нажмите «Запустить инженерную проверку».
+                                </div>
+                            </div>
+                        </div>
+
+                        <div id="report-action-buttons" class="report-actions hidden">
+                            <a id="btn-download-docx" href="#" class="btn btn-outline-docx"><i class="fa-solid fa-file-word"></i> Скачать Отчет (DOC)</a>
+                            <a id="btn-download-xlsx" href="#" class="btn btn-outline-xlsx"><i class="fa-solid fa-file-excel"></i> Скачать Отчет + ВОР/ВОМ (XLS)</a>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- TAB: NTD Database -->
+            <section id="tab-ntd" class="tab-content">
+                <header class="content-header">
+                    <div>
+                        <h1>База нормативно-технических документов (НТД РФ)</h1>
+                        <p>Реестр актуальных ПУЭ, ГОСТ, СП для инженерных сетей</p>
+                    </div>
+                    <button id="btn-add-ntd" class="btn btn-primary admin-only hidden"><i class="fa-solid fa-plus"></i> Добавить НТД</button>
+                </header>
+
+                <div class="card">
+                    <div class="table-responsive">
+                        <table class="data-table" id="table-ntd">
+                            <thead>
+                                <tr>
+                                    <th>Шифр НТД</th>
+                                    <th>Наименование документа</th>
+                                    <th>Категория</th>
+                                    <th>Статус</th>
+                                    <th>Дата проверки</th>
+                                    <th>Действия</th>
+                                </tr>
+                            </thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- TAB: Audit History -->
+            <section id="tab-history" class="tab-content">
+                <header class="content-header">
+                    <div>
+                        <h1>История проведенных проверок и архивы отчетов</h1>
+                        <p>Просмотр, выгрузка и удаление результатов предыдущих аудитов</p>
+                    </div>
+                </header>
+
+                <div class="card">
+                    <div class="table-responsive">
+                        <table class="data-table" id="table-history">
+                            <thead>
+                                <tr>
+                                    <th>№ Задачи</th>
+                                    <th>Дата / Время</th>
+                                    <th>Режим</th>
+                                    <th>Загруженные файлы</th>
+                                    <th>Статус</th>
+                                    <th>Выгрузка отчетов</th>
+                                    <th>Управление</th>
+                                </tr>
+                            </thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- TAB: Admin User Management -->
+            <section id="tab-users" class="tab-content admin-only hidden">
+                <header class="content-header">
+                    <div>
+                        <h1>Панель администрирования пользователей</h1>
+                        <p>Управление доступом, добавление, блокировка и сброс паролей</p>
+                    </div>
+                    <button id="btn-add-user" class="btn btn-primary"><i class="fa-solid fa-user-plus"></i> Добавить пользователя</button>
+                </header>
+
+                <div class="card">
+                    <div class="table-responsive">
+                        <table class="data-table" id="table-users">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Логин</th>
+                                    <th>Роль</th>
+                                    <th>Статус</th>
+                                    <th>Дата создания</th>
+                                    <th>Действия</th>
+                                </tr>
+                            </thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script src="/static/js/app.js"></script>
+</body>
+</html>
